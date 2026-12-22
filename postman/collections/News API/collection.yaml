@@ -1,0 +1,6 @@
+$kind: collection
+name: News API
+description: Read-only Django REST API for news articles.
+variables:
+  - key: base_url
+    value: http://127.0.0.1:8000

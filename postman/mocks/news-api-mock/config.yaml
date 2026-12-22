@@ -1,0 +1,15 @@
+id: 01a29fce-3264-76cc-b45f-d2c7257a912b
+version: 1
+name: News API Mock
+slug: news-api-mock
+enableSession: true
+protocol: http
+port: 4500
+autoRestartOnChange: true
+logging:
+  level: verbose
+  showBody: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true
