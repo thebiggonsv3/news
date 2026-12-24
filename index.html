@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>News Reader</title>
+
+    <!-- Page styles -->
+    <style>
+        /* Shared colors and sizing variables. */
+        :root {
+            color-scheme: light;
+            --ink: #18202a;
+            --muted: #687180;
+            --line: #dfe4ea;
+            --paper: #f7f8fa;
+            --card: #ffffff;
+            --accent: #b44a32;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        /* Sets the page font and background. */
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Georgia, "Times New Roman", serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top right, rgba(180, 74, 50, 0.07), transparent 24rem),
+                var(--paper);
+        }
+
+        /* Defines the header layout. */
+        header {
+            border-bottom: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.92);
+        }
+
+        .header-inner,
+        main {
+            width: min(1120px, calc(100% - 40px));
+            margin: 0 auto;
+        }
+
+        .header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            min-height: 92px;
+        }
+
+        /* Styles the page title. */
+        h1 {
+            margin: 0;
+            font-size: clamp(2rem, 5vw, 3.25rem);
+            line-height: 1;
+            letter-spacing: -0.04em;
+        }
+
+        /* Styles the title search input. */
+        #search {
+            width: min(280px, 100%);
+            height: 42px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 0 16px;
+            background: var(--card);
+            color: var(--ink);
+            font: 15px/1.2 system-ui, sans-serif;
+        }
+
+        /* Highlights the search input when focused. */
+        #search:focus {
+            outline: 3px solid rgba(180, 74, 50, 0.15);
+            border-color: var(--accent);
+        }
+
+        /* Adds spacing around the article feed. */
+        main {
+            padding: 36px 0 64px;
+        }
+
+        /* Displays loading and empty-result messages. */
+        #status {
+            margin: 48px 0;
+            color: var(--muted);
+            font: 15px/1.5 system-ui, sans-serif;
+            text-align: center;
+        }
+
+        /* Creates two independent source columns. */
+        #feed {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px;
+            align-items: start;
+        }
+
+        /* Groups related sources in a vertical column. */
+        .source-column {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        /* Displays one RSS source as a bordered section. */
+        .source {
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--card);
+            overflow: hidden;
+            position: static;
+        }
+
+        /* Builds the clickable source-name accordion header. */
+        .source-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 18px 20px 14px;
+            border-bottom: 1px solid var(--line);
+            border-top: 0;
+            border-right: 0;
+            border-left: 0;
+            background: var(--card);
+            color: var(--ink);
+            cursor: pointer;
+            font: inherit;
+            text-align: left;
+        }
+
+        /* Adds hover and keyboard-focus feedback. */
+        .source-header:hover,
+        .source-header:focus-visible {
+            background: #faf7f5;
+            outline: none;
+        }
+
+        /* Styles each accordion source name. */
+        .source-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+            line-height: 1.2;
+        }
+
+        /* Shows the open or closed indicator. */
+        .toggle {
+            color: var(--muted);
+            font: 700 18px/1 system-ui, sans-serif;
+        }
+
+        /* Displays the number of articles in a source. */
+        .count {
+            color: var(--muted);
+            font: 12px/1 system-ui, sans-serif;
+            white-space: nowrap;
+        }
+
+        /* Removes default list styling from article titles. */
+        .articles {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Separates article entries. */
+        .article {
+            border-bottom: 1px solid #edf0f3;
+        }
+
+        /* Removes the border from the final article entry. */
+        .article:last-child {
+            border-bottom: 0;
+        }
+
+        /* Styles clickable article titles. */
+        .article-button {
+            width: 100%;
+            border: 0;
+            padding: 16px 20px;
+            background: transparent;
+            color: var(--ink);
+            text-align: left;
+            cursor: pointer;
+            font: 600 17px/1.35 Georgia, "Times New Roman", serif;
+        }
+
+        /* Highlights article titles on hover or keyboard focus. */
+        .article-button:hover,
+        .article-button:focus-visible {
+            background: #faf7f5;
+            color: var(--accent);
+            outline: none;
+        }
+
+        /* Styles the article-details dialog. */
+        dialog {
+            width: min(680px, calc(100% - 32px));
+            border: 0;
+            border-radius: 12px;
+            padding: 0;
+            color: var(--ink);
+            box-shadow: 0 24px 80px rgba(24, 32, 42, 0.28);
+        }
+
+        /* Darkens the page behind the dialog. */
+        dialog::backdrop {
+            background: rgba(24, 32, 42, 0.55);
+        }
+
+        /* Adds inner spacing to dialog content. */
+        .dialog-content {
+            padding: 28px;
+        }
+
+        /* Labels the source in the article dialog. */
+        .dialog-kicker {
+            margin: 0 0 10px;
+            color: var(--accent);
+            font: 700 12px/1.2 system-ui, sans-serif;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        /* Styles the article title shown in the dialog. */
+        #dialog-title {
+            margin: 0 40px 12px 0;
+            font-size: clamp(1.55rem, 4vw, 2.25rem);
+            line-height: 1.15;
+        }
+
+        /* Styles the article publication date. */
+        #dialog-date {
+            margin: 0 0 20px;
+            color: var(--muted);
+            font: 14px/1.4 system-ui, sans-serif;
+        }
+
+        /* Styles the article summary. */
+        #dialog-summary {
+            margin: 0 0 24px;
+            font-size: 17px;
+            line-height: 1.65;
+        }
+
+        /* Styles the link to the full article. */
+        #dialog-link {
+            display: inline-block;
+            border-bottom: 1px solid currentColor;
+            color: var(--accent);
+            font: 700 14px/1.4 system-ui, sans-serif;
+            text-decoration: none;
+        }
+
+        /* Styles the dialog close button. */
+        #close-dialog {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            background: var(--card);
+            color: var(--ink);
+            cursor: pointer;
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        /* Moves the layout to one column on small screens. */
+        @media (max-width: 760px) {
+            .header-inner {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 22px 0;
+            }
+
+            #search {
+                width: 100%;
+            }
+
+            #feed {
+                grid-template-columns: 1fr;
+            }
+
+            .source-column {
+                gap: 24px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Top page title and article search. -->
+    <header>
+        <div class="header-inner">
+            <h1>News</h1>
+            <input id="search" type="search" placeholder="Search titles" aria-label="Search article titles">
+        </div>
+    </header>
+
+    <!-- Feed status and RSS article containers. -->
+    <main>
+        <div id="status" role="status">Loading articles...</div>
+        <section id="feed" aria-live="polite"></section>
+    </main>
+
+    <!-- Dialog containing details for one selected article. -->
+    <dialog id="article-dialog" aria-labelledby="dialog-title">
+        <button id="close-dialog" type="button" aria-label="Close article details">&times;</button>
+        <div class="dialog-content">
+            <p id="dialog-source" class="dialog-kicker"></p>
+            <h2 id="dialog-title"></h2>
+            <p id="dialog-date"></p>
+            <p id="dialog-summary"></p>
+            <a id="dialog-link" href="#" target="_blank" rel="noopener noreferrer">Read full article</a>
+        </div>
+    </dialog>
+
+    <script>
+        // Reference page elements used by the feed and dialog.
+        const feed = document.getElementById("feed");
+        const status = document.getElementById("status");
+        const search = document.getElementById("search");
+        const dialog = document.getElementById("article-dialog");
+        let articles = [];
+        const expandedSources = new Set();
+
+        // Converts RSS URLs into readable source names.
+        const sourceNames = {
+            "feeds.bbci.co.uk/news/world/rss.xml": "BBC World",
+            "feeds.bbci.co.uk/news/technology/rss.xml": "BBC Technology",
+            "feeds.bbci.co.uk/sport/rss.xml": "BBC Sport",
+            "www.aljazeera.com/xml/rss/all.xml": "Al Jazeera",
+            "feeds.feedburner.com/TheHackersNews": "The Hacker News",
+            "www.wired.com/feed/rss": "Wired"
+        };
+
+        // Finds a display name for an RSS source URL.
+        function sourceName(rss) {
+            try {
+                const url = new URL(rss);
+                return sourceNames[url.host + url.pathname] || url.hostname.replace(/^www\./, "");
+            } catch {
+                return rss || "Unknown source";
+            }
+        }
+
+        // Escapes text before inserting it into HTML.
+        function escapeHtml(value) {
+            const element = document.createElement("div");
+            element.textContent = value == null ? "" : String(value);
+            return element.innerHTML;
+        }
+
+        // Formats publication dates for display.
+        function formatDate(value) {
+            const date = new Date(value);
+            return Number.isNaN(date.getTime())
+                ? value
+                : date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+        }
+
+        // Removes HTML tags from RSS summaries.
+        function stripHtml(value) {
+            const element = document.createElement("div");
+            element.innerHTML = value || "";
+            return (element.textContent || "").trim();
+        }
+
+        // Opens a dialog populated with the selected article's details.
+        function showArticle(article) {
+            document.getElementById("dialog-source").textContent = sourceName(article.RSS);
+            document.getElementById("dialog-title").textContent = article.title;
+            document.getElementById("dialog-date").textContent = formatDate(article.datePublished);
+            document.getElementById("dialog-summary").textContent =
+                stripHtml(article.summary) || "No summary is available for this article.";
+            document.getElementById("dialog-link").href = article.link || "#";
+            dialog.showModal();
+        }
+
+        // Filters, groups, sorts, and renders the article feed.
+        function render() {
+            const query = search.value.trim().toLowerCase();
+            const filtered = articles.filter(article =>
+                article.title.toLowerCase().includes(query)
+            );
+
+            if (!filtered.length) {
+                status.textContent = articles.length ? "No titles match your search." : "No articles are available.";
+                feed.replaceChildren();
+                return;
+            }
+
+            status.textContent = "";
+            // Collects articles by RSS source and sorts source sections alphabetically.
+            const groups = new Map();
+
+            filtered.forEach(article => {
+                const key = article.RSS || "Unknown source";
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(article);
+            });
+
+            const sortedGroups = [...groups.entries()].sort(([a], [b]) =>
+                sourceName(a).localeCompare(sourceName(b))
+            );
+
+            // Creates independent left and right source columns.
+            const leftColumn = document.createElement("div");
+            leftColumn.className = "source-column";
+            const rightColumn = document.createElement("div");
+            rightColumn.className = "source-column";
+
+            // Builds an accordion section for each RSS source.
+            sortedGroups.forEach(([rss, group], index) => {
+                group.sort((a, b) => a.title.localeCompare(b.title));
+
+                const section = document.createElement("section");
+                section.className = "source";
+                const header = document.createElement("button");
+                header.className = "source-header";
+                header.type = "button";
+                header.setAttribute("aria-expanded", expandedSources.has(rss) ? "true" : "false");
+                header.innerHTML = `
+          <h2>${escapeHtml(sourceName(rss))}</h2>
+          <span class="count">${group.length} ${group.length === 1 ? "article" : "articles"}</span>
+          <span class="toggle" aria-hidden="true">${expandedSources.has(rss) ? "−" : "+"}</span>
+        `;
+
+                const list = document.createElement("ul");
+                list.className = "articles";
+                list.hidden = !expandedSources.has(rss);
+
+                // Toggles the source open or closed and preserves its state.
+                header.addEventListener("click", () => {
+                    if (expandedSources.has(rss)) {
+                        expandedSources.delete(rss);
+                    } else {
+                        expandedSources.add(rss);
+                    }
+                    render();
+                });
+
+                section.appendChild(header);
+                section.appendChild(list);
+
+                // Creates a clickable title for each article.
+                group.forEach(article => {
+                    const item = document.createElement("li");
+                    item.className = "article";
+                    const button = document.createElement("button");
+                    button.className = "article-button";
+                    button.type = "button";
+                    button.textContent = article.title;
+                    button.addEventListener("click", () => showArticle(article));
+                    item.appendChild(button);
+                    list.appendChild(item);
+                });
+
+                // Places every second source in the opposite column.
+                (index % 2 === 0 ? leftColumn : rightColumn).appendChild(section);
+            });
+
+            feed.replaceChildren(leftColumn, rightColumn);
+        }
+
+        // Closes the article dialog through the close button or backdrop.
+        document.getElementById("close-dialog").addEventListener("click", () => dialog.close());
+        dialog.addEventListener("click", event => {
+            if (event.target === dialog) dialog.close();
+        });
+        // Re-renders titles whenever the search text changes.
+        search.addEventListener("input", render);
+
+        // Loads articles from the Django API. Basically API call, in the same vein as Postman
+        fetch("/api/articles/")
+            .then(response => {
+                if (!response.ok) throw new Error(`Could not load articles (${response.status})`);
+                return response.json();
+            })
+            .then(data => {
+                articles = Array.isArray(data) ? data : (data.results || []);
+                render();
+            })
+            .catch(error => {
+                status.textContent = error.message;
+            });
+    </script>
+</body>
+
+</html>

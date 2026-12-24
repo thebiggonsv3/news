@@ -6,6 +6,7 @@ class Article(models.Model):
     datePublished = models.TextField(db_column="datePublished")
     link = models.TextField()
     summary = models.TextField()
+    RSS = models.TextField(db_column="RSS")
 
     class Meta:
         db_table = "articles"

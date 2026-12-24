@@ -5,4 +5,4 @@ from .models import Article
 class ArticleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Article
-        fields = ("title", "datePublished", "link", "summary")
+        fields = ("title", "datePublished", "link", "summary", "RSS")
