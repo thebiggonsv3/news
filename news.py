@@ -1,14 +1,22 @@
 import feedparser
 import sqlite3
 
-url = "http://feeds.bbci.co.uk/news/world/rss.xml"
-url2 = "https://feeds.content.dowjones.io/public/rss/RSSWorldNews"
-url3 = "https://www.aljazeera.com/xml/rss/all.xml"
+BBC_Global = "http://feeds.bbci.co.uk/news/world/rss.xml"
+BBC_Tech = "http://feeds.bbci.co.uk/news/technology/rss.xml"
+BBC_Sports = "http://feeds.bbci.co.uk/sport/rss.xml" 
+
+AJ_Global = "https://www.aljazeera.com/xml/rss/all.xml"
+HackerNews_Cyber = "https://feeds.feedburner.com/TheHackersNews"
+Wired = "https://www.wired.com/feed/rss"
+
 
 # Gets relevant details from RSS
-feed = feedparser.parse(url)
-feed2 = feedparser.parse(url2)
-feed3 = feedparser.parse(url3)
+feed = feedparser.parse(BBC_Global)
+feed2 = feedparser.parse(AJ_Global)
+feed3 = feedparser.parse(BBC_Tech)
+feed4 = feedparser.parse(BBC_Sports)
+feed5 = feedparser.parse(HackerNews_Cyber)
+feed6 = feedparser.parse(Wired)
 
 # Initializes SQLite connection
 connection = sqlite3.connect("article_database.db")
@@ -20,7 +28,8 @@ cursor.execute("""
         title TEXT PRIMARY KEY NOT NULL,
         datePublished TEXT NOT NULL,
         link TEXT NOT NULL,
-        summary TEXT NOT NULL
+        summary TEXT NOT NULL,
+        RSS TEXT NOT NULL
     )
 """)
 
@@ -31,16 +40,22 @@ def pushToSQLite(feedNo):
             "title": arts.title,
             "datePublished": arts.published,
             "link": arts.link,
-            "summary": arts.summary
+            "summary": arts.summary,
+            # Sort by which RSS it came from
+            "RSS": feedNo.href
         }
-        cursor.execute("INSERT OR IGNORE INTO articles (title, datePublished, link, summary) " \
-                        "VALUES (?, ?, ?, ?)", \
+        cursor.execute("INSERT OR IGNORE INTO articles (title, datePublished, link, summary, RSS) " \
+                        "VALUES (?, ?, ?, ?, ?)", \
                         (article["title"],  \
                         article["datePublished"], \
                         article["link"],  \
-                        article["summary"]))
+                        article["summary"], \
+                        article["RSS"]))
     connection.commit()
 
 pushToSQLite(feed)
 pushToSQLite(feed2)
 pushToSQLite(feed3)
+pushToSQLite(feed4)
+pushToSQLite(feed5)
+pushToSQLite(feed6)
