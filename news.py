@@ -1,5 +1,8 @@
 import feedparser
-import sqlite3
+from turso_http import Connection
+from dotenv import load_dotenv
+
+load_dotenv()
 
 BBC_Global = "http://feeds.bbci.co.uk/news/world/rss.xml"
 BBC_Tech = "http://feeds.bbci.co.uk/news/technology/rss.xml"
@@ -19,7 +22,7 @@ feed5 = feedparser.parse(HackerNews_Cyber)
 feed6 = feedparser.parse(Wired)
 
 # Initializes SQLite connection
-connection = sqlite3.connect("article_database.db")
+connection = Connection()
 cursor = connection.cursor()
 
 # Creates necessary headers
@@ -59,3 +62,4 @@ pushToSQLite(feed3)
 pushToSQLite(feed4)
 pushToSQLite(feed5)
 pushToSQLite(feed6)
+print(connection.execute("SELECT COUNT(*) FROM articles").fetchone())
