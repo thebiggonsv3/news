@@ -2,6 +2,7 @@ import feedparser
 import time
 from turso_http import Connection
 from dotenv import load_dotenv
+from API.article_dates import publication_timestamp
 
 load_dotenv()
 
@@ -31,6 +32,24 @@ cursor.execute("""
     )
 """)
 
+try:
+    cursor.execute(
+        "ALTER TABLE articles ADD COLUMN publishedTimestamp INTEGER NOT NULL DEFAULT 0"
+    )
+except RuntimeError as error:
+    if "duplicate column" not in str(error).lower():
+        raise
+
+cursor.execute("CREATE INDEX IF NOT EXISTS idx_article_timestamp ON articles (publishedTimestamp DESC, title DESC)")
+
+cursor.execute("SELECT title, datePublished FROM articles")
+for title, date_published in cursor.rows:
+    cursor.execute(
+        "UPDATE articles SET publishedTimestamp = ? WHERE title = ?",
+        (publication_timestamp(date_published), title),
+    )
+connection.commit()
+
 # Extracts data and pushes it to the database.
 def pushToSQLite(feed):
     for art in feed.entries:
@@ -43,13 +62,16 @@ def pushToSQLite(feed):
         }
         if not article["title"] or not article["link"]:
             continue
-        cursor.execute("INSERT OR IGNORE INTO articles (title, datePublished, link, summary, RSS) " \
-                        "VALUES (?, ?, ?, ?, ?)", \
+        timestamp = publication_timestamp(article["datePublished"])
+        cursor.execute("INSERT OR IGNORE INTO articles "
+                        "(title, datePublished, link, summary, RSS, publishedTimestamp) "
+                        "VALUES (?, ?, ?, ?, ?, ?)",
                         (article["title"],  \
                         article["datePublished"], \
                         article["link"],  \
                         article["summary"], \
-                        article["RSS"]))
+                        article["RSS"],
+                        timestamp))
     connection.commit()
 
 
