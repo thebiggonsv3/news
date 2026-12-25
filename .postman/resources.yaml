@@ -1,9 +1,7 @@
-# Use this workspace to collaborate
+cloudResources:
+  globals:
+    ../postman/globals/workspace.globals.yaml: b9fcc9b5-972c-4024-84f2-191286eaf0bd
+  mocks:
+    ../postman/mocks/news-api-mock/config.yaml: 01a29fce-3264-76cc-b45f-d2c7257a912b
 workspace:
   id: 84d0cb02-9c89-4a13-8406-b24d14ebae23
-
-# All resources in the `postman/` folder are automatically registered in Local View.
-# Point to additional files outside the `postman/` folder to register them individually. Example:
-#localResources:
-#  collections:
-#    - ../tests/E2E Test Collection/
