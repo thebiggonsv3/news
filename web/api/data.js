@@ -6,6 +6,7 @@ const db = createClient({
 });
 
 export default async function handler(req, res) {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     const result = await db.execute(
         "SELECT title, datePublished, link, summary, RSS FROM articles ORDER BY rowid DESC LIMIT 250"
     );

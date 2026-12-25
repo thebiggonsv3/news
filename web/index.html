@@ -438,7 +438,11 @@
 
             // Builds an accordion section for each RSS source.
             sortedGroups.forEach(([rss, group], index) => {
-                group.sort((a, b) => a.title.localeCompare(b.title));
+                group.sort((a, b) => {
+                    const timeA = Date.parse(a.datePublished) || 0;
+                    const timeB = Date.parse(b.datePublished) || 0;
+                    return timeB - timeA;
+                });
 
                 const section = document.createElement("section");
                 section.className = "source";
