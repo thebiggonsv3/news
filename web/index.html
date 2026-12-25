@@ -85,6 +85,18 @@
             padding: 36px 0 64px;
         }
 
+        /* Announces feed refresh and display limits. */
+        .disclaimer {
+            margin: 0 0 24px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.75);
+            color: var(--muted);
+            font: 13px/1.4 system-ui, sans-serif;
+            text-align: center;
+        }
+
         /* Displays loading and empty-result messages. */
         #status {
             margin: 48px 0;
@@ -310,6 +322,7 @@
 
     <!-- Feed status and RSS article containers. -->
     <main>
+        <p class="disclaimer">The page updates every 45 minutes. Up to 250 articles are displayed.</p>
         <div id="status" role="status">Loading articles...</div>
         <section id="feed" aria-live="polite"></section>
     </main>
@@ -332,6 +345,8 @@
         const status = document.getElementById("status");
         const search = document.getElementById("search");
         const dialog = document.getElementById("article-dialog");
+        const DISPLAY_CAP = 250;
+        const REFRESH_INTERVAL_MS = 45 * 60 * 1000;
         let articles = [];
         const expandedSources = new Set();
 
@@ -391,7 +406,7 @@
         // Filters, groups, sorts, and renders the article feed.
         function render() {
             const query = search.value.trim().toLowerCase();
-            const filtered = articles.filter(article =>
+            const filtered = articles.slice(0, DISPLAY_CAP).filter(article =>
                 article.title.toLowerCase().includes(query)
             );
 
@@ -482,19 +497,25 @@
         // Re-renders titles whenever the search text changes.
         search.addEventListener("input", render);
 
-        // Loads articles from the Django API. Basically API call, in the same vein as Postman
-        fetch("/api/data")
-            .then(response => {
-                if (!response.ok) throw new Error(`Could not load articles (${response.status})`);
-                return response.json();
-            })
-            .then(data => {
-                articles = Array.isArray(data) ? data : (data.results || []);
-                render();
-            })
-            .catch(error => {
-                status.textContent = error.message;
-            });
+        // Loads articles and refreshes the page feed every 45 minutes.
+        async function loadArticles() {
+            for (const endpoint of ["/api/data", "/api/articles/"]) {
+                try {
+                    const response = await fetch(endpoint, { cache: "no-store" });
+                    if (!response.ok) continue;
+                    const data = await response.json();
+                    articles = (Array.isArray(data) ? data : (data.results || [])).slice(0, DISPLAY_CAP);
+                    render();
+                    return;
+                } catch {
+                    // Try the next supported API endpoint.
+                }
+            }
+            status.textContent = "Could not load articles.";
+        }
+
+        loadArticles();
+        setInterval(loadArticles, REFRESH_INTERVAL_MS);
     </script>
 </body>
 

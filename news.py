@@ -1,25 +1,20 @@
 import feedparser
+import time
 from turso_http import Connection
 from dotenv import load_dotenv
 
 load_dotenv()
 
-BBC_Global = "http://feeds.bbci.co.uk/news/world/rss.xml"
-BBC_Tech = "http://feeds.bbci.co.uk/news/technology/rss.xml"
-BBC_Sports = "http://feeds.bbci.co.uk/sport/rss.xml" 
+REFRESH_INTERVAL_SECONDS = 45 * 60
 
-AJ_Global = "https://www.aljazeera.com/xml/rss/all.xml"
-HackerNews_Cyber = "https://feeds.feedburner.com/TheHackersNews"
-Wired = "https://www.wired.com/feed/rss"
-
-
-# Gets relevant details from RSS
-feed = feedparser.parse(BBC_Global)
-feed2 = feedparser.parse(AJ_Global)
-feed3 = feedparser.parse(BBC_Tech)
-feed4 = feedparser.parse(BBC_Sports)
-feed5 = feedparser.parse(HackerNews_Cyber)
-feed6 = feedparser.parse(Wired)
+SOURCES = (
+    "http://feeds.bbci.co.uk/news/world/rss.xml",
+    "http://feeds.bbci.co.uk/news/technology/rss.xml",
+    "http://feeds.bbci.co.uk/sport/rss.xml",
+    "https://www.aljazeera.com/xml/rss/all.xml",
+    "https://feeds.feedburner.com/TheHackersNews",
+    "https://www.wired.com/feed/rss",
+)
 
 # Initializes SQLite connection
 connection = Connection()
@@ -36,17 +31,18 @@ cursor.execute("""
     )
 """)
 
-# Extracts data and psuhes it to db
-def pushToSQLite(feedNo):
-    for arts in feedNo.entries:
+# Extracts data and pushes it to the database.
+def pushToSQLite(feed):
+    for art in feed.entries:
         article = {
-            "title": arts.title,
-            "datePublished": arts.published,
-            "link": arts.link,
-            "summary": arts.summary,
-            # Sort by which RSS it came from
-            "RSS": feedNo.href
+            "title": art.get("title", ""),
+            "datePublished": art.get("published", art.get("updated", "")),
+            "link": art.get("link", ""),
+            "summary": art.get("summary", art.get("description", "")),
+            "RSS": feed.href,
         }
+        if not article["title"] or not article["link"]:
+            continue
         cursor.execute("INSERT OR IGNORE INTO articles (title, datePublished, link, summary, RSS) " \
                         "VALUES (?, ?, ?, ?, ?)", \
                         (article["title"],  \
@@ -56,10 +52,21 @@ def pushToSQLite(feedNo):
                         article["RSS"]))
     connection.commit()
 
-pushToSQLite(feed)
-pushToSQLite(feed2)
-pushToSQLite(feed3)
-pushToSQLite(feed4)
-pushToSQLite(feed5)
-pushToSQLite(feed6)
-print(connection.execute("SELECT COUNT(*) FROM articles").fetchone())
+
+def refresh_all_sources():
+    for source in SOURCES:
+        try:
+            feed = feedparser.parse(source)
+            if feed.bozo and not feed.entries:
+                print(f"Could not refresh {source}: {feed.bozo_exception}")
+                continue
+            pushToSQLite(feed)
+        except Exception as error:
+            print(f"Could not refresh {source}: {error}")
+
+
+if __name__ == "__main__":
+    while True:
+        refresh_all_sources()
+        print(connection.execute("SELECT COUNT(*) FROM articles").fetchone())
+        time.sleep(REFRESH_INTERVAL_SECONDS)

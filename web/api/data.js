@@ -7,7 +7,7 @@ const db = createClient({
 
 export default async function handler(req, res) {
     const result = await db.execute(
-        "SELECT title, datePublished, link, summary, RSS FROM articles ORDER BY rowid DESC LIMIT 500"
+        "SELECT title, datePublished, link, summary, RSS FROM articles ORDER BY rowid DESC LIMIT 250"
     );
     const time = (row) => Date.parse(row.datePublished) || 0;
     const rows = [...result.rows].sort((a, b) => time(b) - time(a));

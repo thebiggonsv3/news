@@ -4,7 +4,7 @@ from .serializers import ArticleSerializer
 
 # Creates a list view for all articles and a detail view for individual articles
 class ArticleList(generics.ListAPIView):
-    queryset = Article.objects.all()
+    queryset = Article.objects.all()[:250]
     serializer_class = ArticleSerializer
 
 # Creates a detail view for individual articles
